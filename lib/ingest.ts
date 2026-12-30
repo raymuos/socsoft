@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { subjects, papers, paperBranches, questions } from "@/db/schema";
 import { resolveCourse } from "@/lib/resolve";
@@ -26,6 +26,8 @@ export async function ingestPaper(input: IngestInput) {
       .where(eq(subjects.id, dbSubject.id));
   }
 
+  const branchesArray = branches.map((b) => b.branch);
+
   let [dbPaper] = await db
     .select()
     .from(papers)
@@ -34,6 +36,13 @@ export async function ingestPaper(input: IngestInput) {
         eq(papers.subjectId, dbSubject.id),
         eq(papers.year, p.year),
         eq(papers.examType, p.examType),
+        inArray(
+          papers.id,
+          db
+            .select({ id: paperBranches.paperId })
+            .from(paperBranches)
+            .where(inArray(paperBranches.branch, branchesArray)),
+        ),
       ),
     );
 
@@ -55,21 +64,24 @@ export async function ingestPaper(input: IngestInput) {
     await db.delete(questions).where(eq(questions.paperId, dbPaper.id));
   }
 
-  await db.insert(paperBranches).values(
-    branches.map((b) => ({
-      paperId: dbPaper.id,
-      branch: b.branch,
-    })),
-  ).onConflictDoNothing;
+  await db
+    .insert(paperBranches)
+    .values(
+      branches.map((b) => ({
+        paperId: dbPaper.id,
+        branch: b.branch,
+      })),
+    )
+    .onConflictDoNothing();
 
-  if(qs.length > 0) {
+  if (qs.length > 0) {
     await db.insert(questions).values(
-        qs.map((q) => ({
-            paperId: dbPaper.id,
-            number: q.number,
-            text: q.text,
-            marks: q.marks,
-        })),
+      qs.map((q) => ({
+        paperId: dbPaper.id,
+        number: q.number,
+        text: q.text,
+        marks: q.marks,
+      })),
     );
   }
 
@@ -80,5 +92,4 @@ export async function ingestPaper(input: IngestInput) {
     courseMapped: dbSubject.courseId !== null || courseId !== null,
     ...(resolved.confident ? {} : { suggestions: resolved.suggestions }),
   };
-
 }

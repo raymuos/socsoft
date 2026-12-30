@@ -28,7 +28,7 @@ export const papers = pgTable("papers", {
   fileUrl: text("file_url"),
   status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
-}, (t) => [unique().on(t.subjectId, t.year, t.examType)]);
+},);
 
 export const paperBranches = pgTable("paper_branches", {
   id: serial("id").primaryKey(),
@@ -41,5 +41,5 @@ export const questions = pgTable("questions", {
   paperId: integer("paper_id").notNull().references(() => papers.id, { onDelete: "cascade" }), //PAPERS
   number: text("number").notNull(),   // text type question numbers brah (1a, 2b, etc)
   text: text("text").notNull(),
-  marks: text("marks").notNull(),
+  marks: text("marks").notNull(),  // text type marks brah ('2+3', '5 marks', etc.)
 });
