@@ -40,5 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-#scripts outputs
+#etraction script test data and outputs
 paper-output.json
+test_data/

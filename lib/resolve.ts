@@ -16,7 +16,8 @@ export function normalizeBranchName(s: string) {
   return s
     .toUpperCase()
     .trim()
-    .replaceAll(/\s+/g, "");
+    .replaceAll(/\s+/g, "")
+    .replace("COMPUTERENGINEERING", "COE");
 }
 
 export async function resolveCourse(rawName: string) {
