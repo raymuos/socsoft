@@ -29,11 +29,23 @@ const Paper = z.object({
   questions: z
     .array(
       z.object({
-        questionNumber: z.string().min(1).nullable().describe('Main number, e.g. "2"'),
-        letter: z.string().min(1).nullable().describe('Alphabet, e.g. "a"'),
+        questionNumber: z
+          .string()
+          .min(1)
+          .nullable()
+          .describe('Numerals only, e.g. "2", "5"'),
+        letter: z
+          .string()
+          .min(1)
+          .nullable()
+          .describe('Alphabets only, e.g. "a", "b"'),
         marks: z.string().min(1).nullable(),
-        label: z.string().min(1).nullable().describe('Roman numerals only, e.g. "iii"'),
-        text: z.string().min(1).nullable()
+        label: z
+          .string()
+          .min(1)
+          .nullable()
+          .describe('Roman numerals only, e.g. "iii", "iv"'),
+        text: z.string().min(1).nullable(),
       }),
     )
     .min(1),
@@ -66,10 +78,11 @@ async function main() {
           {
             type: "text",
             text: "Copy the text exactly as it is printed, \
-                   and return null if you can't read something.\
-                   The main number (Q 2) and the letter (a) may be printed separately.\
-                   Always combine them: number = '2a', label = 'ii'.\
-                   A label is only a roman numeral, never a letter.",
+            and return null if you can't read something.\
+            A label is only a roman numeral, never a letter.\
+            If a question number or letter is missing,\
+            check the previous page and connect it to\
+            the last question number and letter.",
           },
           ...pages,
         ],
@@ -82,7 +95,32 @@ async function main() {
       ? "end-term"
       : "mid-term"
     : "unknown";
-  const result = { ...output, paper: { ...output.paper, examType: examType } };
+
+  const qMap = new Map<string, { text: string; marks: string | null }>();
+  for (const q of output.questions) {
+    const qNum = (q.questionNumber ?? "") + (q.letter ?? "");
+    const qText = (q.label ? `${q.label}. ` : "") + (q.text ?? "") + "\n";
+    const existing = qMap.get(qNum);
+    qMap.set(
+      qNum,
+      existing?.text
+        ? { ...existing, text: `${existing.text}\n${qText}` }
+        : { text: qText, marks: q.marks },
+    );
+  }
+  const questions = Array.from(qMap, ([number, value]) => {
+    return {
+      number: number,
+      marks: value.marks,
+      text: value.text,
+    };
+  });
+
+  const result = {
+    ...output,
+    paper: { ...output.paper, examType: examType },
+    questions: questions,
+  };
 
   //   console.log(output);
   await writeFile(

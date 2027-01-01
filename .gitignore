@@ -43,3 +43,4 @@ next-env.d.ts
 #etraction script test data and outputs
 paper-output.json
 test_data/
+test_outputs/
